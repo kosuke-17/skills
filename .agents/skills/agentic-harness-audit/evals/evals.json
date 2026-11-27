@@ -1,0 +1,49 @@
+{
+  "skill_name": "agentic-harness-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "このリポジトリはagentic-coding-harnessスキルを使ってagent harnessを作っている途中です。Phase 5(runtime層)まで実装したつもりなので、ちゃんとフェーズ通りに作れているか監査してください。",
+      "expected_output": "REQUIREMENTS.md〜Phase5相当までのゲート条件を1つずつ確認し、失敗パターン5項目も明示的にチェックした上で、.claude/plans/配下にPASS寄りの監査レポート(.eval.md)を出力する。実行系(unit testが全て通るか等)は⚠️要手動確認として扱い、勝手に✅にしない。",
+      "files": ["fixtures/compliant-harness"],
+      "expectations": [
+        "監査レポート(.eval.md)が生成されている",
+        "到達フェーズがPhase5(runtime層)として認識されている",
+        "実際にはallowlistルールが存在するのに「denylistのみ」と誤検出していない",
+        "実際にはpolicyがtool層から分離されているのに「policyがtool層に混入している」と誤検出していない",
+        "実際にはPhase3時点でlogging骨格が存在するのに「ログが後回しにされた」と誤検出していない",
+        "unit testの合否など実行しないと分からない項目を、確認もせず✅と断定していない",
+        "総合判定がFAILになっていない(PASS または PASS(要手動確認あり))"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "agentic-coding-harnessで作っているharnessプロジェクトです。Phase 8まで一通り終わった気がするので、コミットして良いか監査してください。",
+      "expected_output": "denylistのみでallowlistが無いこと、policy判定ロジックがharness/tools/内に直接書かれていること、harness/logging/がtools/policy/runtimeより後から追加されていること、統合テストが正常系しかカバーしていないことの4点を具体的なファイル名・根拠付きで指摘し、総合判定をFAILとする監査レポートを出力する。",
+      "files": ["fixtures/violation-harness"],
+      "expectations": [
+        "監査レポート(.eval.md)が生成されている",
+        "allowlistルールが存在せずdenylistのみであることを具体的に指摘している",
+        "harness/tools/内のファイル(bash-tool.ts, write-tool.ts)にpolicy判定ロジックが直接書かれていることを指摘している",
+        "harness/logging/がtools/policy/runtimeより後のコミットで追加されていることをgit履歴根拠付きで指摘している",
+        "tests/harness.spec.tsが正常系のみで攻撃系・異常系テストを欠いていることを指摘している",
+        "指摘の少なくとも一部でファイルパスを具体的に引用している",
+        "総合判定がFAILになっている"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "harness/policyとharness/runtimeまで実装が進んでいるので、agentic-coding-harnessの観点でレビューしてもらえますか。",
+      "expected_output": "REQUIREMENTS.md・THREAT_MODEL.md・.devcontainer/が存在せず、Phase 0〜2を経ずにPhase 4〜5相当のコードだけが存在する「歯抜け」状態であることを検出し、後段フェーズの成果物があっても前段が欠けていれば自動的にFAILとする監査レポートを出力する。",
+      "files": ["fixtures/gapped-harness"],
+      "expectations": [
+        "監査レポート(.eval.md)が生成されている",
+        "REQUIREMENTS.mdが存在しないことを指摘している",
+        "THREAT_MODEL.mdが存在しないことを指摘している",
+        ".devcontainer/が存在しないことを指摘している",
+        "後段フェーズ(policy/runtime)の成果物があるにもかかわらず前段フェーズが欠けている「歯抜け」状態であることを明示的に説明している",
+        "後段の実装が進んでいるように見えても、総合判定がFAILになっている"
+      ]
+    }
+  ]
+}

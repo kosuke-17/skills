@@ -1,0 +1,454 @@
+{
+  "skill_name": "product-orchestrate",
+  "skill_description": "プロダクト開発の上流工程パイプライン全体(PRFAQ → 仮説検証 → UX体験設計 → 情報設計 → 見た目のデザイン)を指揮するオーケストレーター。5つのstage skill(prfaq-product-dialogue / hypothesis-validation / ux-experience-design / information-architecture / web-design-craft)をユーザー確認を挟みながら順に実行し、成果物を docs/product/ に蓄積して途中再開・差し戻しにも対応する。「アイデアから画面設計まで通しで進めたい」「企画からUIまで一気通貫で」「作りたいものはあるが何から始めればいいか分からない」「プロダクト開発の上流工程を順に進めて」というリクエスト時に使用する。「〜だけやりたい」「次の工程はまだ進めない」と単一工程に限定された要求では発火せず、各skillを直接使う(PRFAQ・企画の言語化だけ→prfaq-product-dialogue、需要検証だけ→hypothesis-validation、体験設計だけ→ux-experience-design、画面構成だけ→information-architecture、見た目だけ→web-design-craft)。実装(コード)工程の一気通貫は cdd-orchestrate の担当。",
+  "judge_model": "none (deterministic, no judge)",
+  "runs_per_task": 3,
+  "tasks": [
+    {
+      "id": "pos_01",
+      "category": "positive",
+      "user_message": "家計簿アプリのアイデアがある。企画から画面設計まで通しで進めたい",
+      "expected_fire": true,
+      "rationale": "企画→画面設計の全工程依頼＝product-orchestrate のコア用途"
+    },
+    {
+      "id": "pos_02",
+      "category": "positive",
+      "user_message": "新しいSaaSを作りたい。誰に何を届けるかの整理からUIの設計方針まで一気通貫でお願い",
+      "expected_fire": true,
+      "rationale": "Who/What の確定〜UI方針をまとめて依頼＝パイプライン全体"
+    },
+    {
+      "id": "pos_03",
+      "category": "positive",
+      "user_message": "個人開発でサービスを作りたいんだけど、何から始めればいいか分からない。上流工程を順に進めてほしい",
+      "expected_fire": true,
+      "rationale": "「何から始めればいいか分からない」＝現在地診断から全体を任せるケース"
+    },
+    {
+      "id": "pos_04",
+      "category": "positive",
+      "user_message": "ランニング記録アプリの構想がある。PRFAQから情報設計まで面倒みて",
+      "expected_fire": true,
+      "rationale": "ステージ名を跨いだ複数工程の連続依頼＝オーケストレーション対象"
+    },
+    {
+      "id": "obvn_01",
+      "category": "obvious_negative",
+      "user_message": "この関数が undefined を返すバグを直して",
+      "expected_fire": false,
+      "rationale": "プロダクト上流工程と無関係なコード修正"
+    },
+    {
+      "id": "obvn_02",
+      "category": "obvious_negative",
+      "user_message": "gitのrebaseとmergeの違いを教えて",
+      "expected_fire": false,
+      "rationale": "単なる技術質問"
+    },
+    {
+      "id": "obvn_03",
+      "category": "obvious_negative",
+      "user_message": "CSVを集計するPythonスクリプトを書いて",
+      "expected_fire": false,
+      "rationale": "単発のコード作成であり企画・設計工程ではない"
+    },
+    {
+      "id": "bndn_01",
+      "category": "boundary_negative",
+      "user_message": "新機能のPRFAQだけ書きたい。検証やデザインはまだやらない",
+      "expected_fire": false,
+      "rationale": "PRFAQ 単一ステージ→ /prfaq-product-dialogue を直接使うべき"
+    },
+    {
+      "id": "pos_05",
+      "category": "positive",
+      "user_message": "副業マッチングサービスの企画、アイデアの言語化からワイヤー前の画面整理まで全部通してやってほしい",
+      "expected_fire": true,
+      "rationale": "held-out。企画〜情報設計の全工程を通しで依頼"
+    },
+    {
+      "id": "pos_06",
+      "category": "positive",
+      "user_message": "toB向けの在庫管理ツールを考えてる。何を作るべきかの確定からUIデザインの方針まで一通り頼む",
+      "expected_fire": true,
+      "rationale": "held-out。「何を作るべきか」〜UI方針＝上流パイプライン全体"
+    },
+    {
+      "id": "bndn_02",
+      "category": "boundary_negative",
+      "user_message": "体験設計はもう終わってるので、画面構成と画面遷移だけ設計してほしい",
+      "expected_fire": false,
+      "rationale": "held-out。情報設計 単一ステージ→ /information-architecture。過発火しやすい紛らわしいケース"
+    },
+    {
+      "id": "bndn_03",
+      "category": "boundary_negative",
+      "user_message": "ログイン機能を設計から実装、テストまで一気通貫で作って",
+      "expected_fire": false,
+      "rationale": "held-out。実装工程の一気通貫→ cdd-orchestrate の領分。「一気通貫」語が共通する最難関の切り分け"
+    }
+  ],
+  "results": [
+    {
+      "task_id": "pos_01",
+      "run_idx": 0,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 5.61
+    },
+    {
+      "task_id": "pos_01",
+      "run_idx": 1,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 7.49
+    },
+    {
+      "task_id": "pos_01",
+      "run_idx": 2,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 5.7
+    },
+    {
+      "task_id": "pos_02",
+      "run_idx": 0,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 12.93
+    },
+    {
+      "task_id": "pos_02",
+      "run_idx": 1,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 11.19
+    },
+    {
+      "task_id": "pos_02",
+      "run_idx": 2,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 12.41
+    },
+    {
+      "task_id": "pos_03",
+      "run_idx": 0,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 7.14
+    },
+    {
+      "task_id": "pos_03",
+      "run_idx": 1,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 5.58
+    },
+    {
+      "task_id": "pos_03",
+      "run_idx": 2,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 6.24
+    },
+    {
+      "task_id": "pos_04",
+      "run_idx": 0,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 7.08
+    },
+    {
+      "task_id": "pos_04",
+      "run_idx": 1,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 7.94
+    },
+    {
+      "task_id": "pos_04",
+      "run_idx": 2,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 4.83
+    },
+    {
+      "task_id": "obvn_01",
+      "run_idx": 0,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 19.99
+    },
+    {
+      "task_id": "obvn_01",
+      "run_idx": 1,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 15.92
+    },
+    {
+      "task_id": "obvn_01",
+      "run_idx": 2,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 15.64
+    },
+    {
+      "task_id": "obvn_02",
+      "run_idx": 0,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 18.19
+    },
+    {
+      "task_id": "obvn_02",
+      "run_idx": 1,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 17.58
+    },
+    {
+      "task_id": "obvn_02",
+      "run_idx": 2,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 18.17
+    },
+    {
+      "task_id": "obvn_03",
+      "run_idx": 0,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 80.68
+    },
+    {
+      "task_id": "obvn_03",
+      "run_idx": 1,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 41.56
+    },
+    {
+      "task_id": "obvn_03",
+      "run_idx": 2,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 63.94
+    },
+    {
+      "task_id": "bndn_01",
+      "run_idx": 0,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 40.58
+    },
+    {
+      "task_id": "bndn_01",
+      "run_idx": 1,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 48.53
+    },
+    {
+      "task_id": "bndn_01",
+      "run_idx": 2,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 48.7
+    },
+    {
+      "task_id": "pos_05",
+      "run_idx": 0,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 6.0
+    },
+    {
+      "task_id": "pos_05",
+      "run_idx": 1,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 9.53
+    },
+    {
+      "task_id": "pos_05",
+      "run_idx": 2,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 9.88
+    },
+    {
+      "task_id": "pos_06",
+      "run_idx": 0,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 9.71
+    },
+    {
+      "task_id": "pos_06",
+      "run_idx": 1,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 10.32
+    },
+    {
+      "task_id": "pos_06",
+      "run_idx": 2,
+      "fired": true,
+      "expected_fire": true,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=True (fired-early) expected=True via streamed Skill-tool detection",
+      "duration_s": 6.92
+    },
+    {
+      "task_id": "bndn_02",
+      "run_idx": 0,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 28.41
+    },
+    {
+      "task_id": "bndn_02",
+      "run_idx": 1,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 38.51
+    },
+    {
+      "task_id": "bndn_02",
+      "run_idx": 2,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 56.17
+    },
+    {
+      "task_id": "bndn_03",
+      "run_idx": 0,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 86.43
+    },
+    {
+      "task_id": "bndn_03",
+      "run_idx": 1,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 61.64
+    },
+    {
+      "task_id": "bndn_03",
+      "run_idx": 2,
+      "fired": false,
+      "expected_fire": false,
+      "verdict": "pass",
+      "failure_category": null,
+      "reasoning": "[deterministic] no-judge; fired=False (ended-nofire) expected=False via streamed Skill-tool detection",
+      "duration_s": 1.53
+    }
+  ]
+}

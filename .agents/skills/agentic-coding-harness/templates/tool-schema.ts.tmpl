@@ -1,0 +1,155 @@
+/**
+ * Tool スキーマテンプレート
+ * Phase 3 で各 tool を実装する際のベースにする
+ *
+ * 実装時のルール:
+ * - input_schema は Anthropic SDK の Tool 型に準拠
+ * - execute は async で ToolResult を返す
+ * - policy 判断は tool 内に書かない
+ * - logger の注入ポイントを用意する
+ */
+
+import type { ToolDefinition, ToolResult } from './types';
+
+// --- 共通型 (types.ts に配置) ---
+
+export interface ToolResult {
+  output: string;
+  error?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  input_schema: Record<string, unknown>;
+  execute: (input: unknown) => Promise<ToolResult>;
+}
+
+// --- Tool 実装の例 (bash.ts) ---
+
+interface BashInput {
+  command: string;
+  timeoutMs?: number;
+}
+
+/**
+ * Bash コマンドを実行する tool
+ *
+ * 必要権限: process exec
+ * 副作用: コマンドに依存（ファイル変更、プロセス起動等）
+ * 失敗時: ToolResult.error にエラーメッセージを格納して返す（例外は投げない）
+ */
+export const bashTool: ToolDefinition = {
+  name: 'bash',
+  description: 'Execute a bash command in the sandbox. Returns stdout and stderr.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      command: {
+        type: 'string',
+        description: 'The bash command to execute',
+      },
+      timeoutMs: {
+        type: 'number',
+        description: 'Timeout in milliseconds (default: 30000)',
+      },
+    },
+    required: ['command'],
+  },
+  execute: async (input: unknown): Promise<ToolResult> => {
+    const { command, timeoutMs = 30000 } = input as BashInput;
+
+    // TODO: runtime 層経由でコマンドを実行する
+    // TODO: logger で呼び出しを記録する
+
+    throw new Error('Not implemented — replace with runtime.exec()');
+  },
+};
+
+// --- Tool 実装の例 (read-file.ts) ---
+
+interface ReadFileInput {
+  path: string;
+  offset?: number;
+  limit?: number;
+}
+
+/**
+ * ファイルを読み取る tool
+ *
+ * 必要権限: filesystem read
+ * 副作用: なし
+ * 失敗時: ToolResult.error にエラーメッセージを格納して返す
+ */
+export const readFileTool: ToolDefinition = {
+  name: 'read_file',
+  description: 'Read the contents of a file at the given path.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      path: {
+        type: 'string',
+        description: 'Absolute path to the file to read',
+      },
+      offset: {
+        type: 'number',
+        description: 'Line number to start reading from (0-based)',
+      },
+      limit: {
+        type: 'number',
+        description: 'Maximum number of lines to read',
+      },
+    },
+    required: ['path'],
+  },
+  execute: async (input: unknown): Promise<ToolResult> => {
+    const { path, offset, limit } = input as ReadFileInput;
+
+    // TODO: ファイル読み取りを実装
+    // TODO: logger で呼び出しを記録する
+
+    throw new Error('Not implemented');
+  },
+};
+
+// --- Tool 実装の例 (write-file.ts) ---
+
+interface WriteFileInput {
+  path: string;
+  content: string;
+}
+
+/**
+ * ファイルに書き込む tool
+ *
+ * 必要権限: filesystem write
+ * 副作用: 指定パスにファイルを作成/上書きする
+ * 失敗時: ToolResult.error にエラーメッセージを格納して返す
+ */
+export const writeFileTool: ToolDefinition = {
+  name: 'write_file',
+  description: 'Write content to a file at the given path. Creates the file if it does not exist.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      path: {
+        type: 'string',
+        description: 'Absolute path to the file to write',
+      },
+      content: {
+        type: 'string',
+        description: 'The content to write to the file',
+      },
+    },
+    required: ['path', 'content'],
+  },
+  execute: async (input: unknown): Promise<ToolResult> => {
+    const { path, content } = input as WriteFileInput;
+
+    // TODO: ファイル書き込みを実装
+    // TODO: logger で呼び出しを記録する
+
+    throw new Error('Not implemented');
+  },
+};

@@ -1,0 +1,4 @@
+interface:
+  display_name: "プロダクトのKEV脆弱性探索"
+  short_description: "利用技術を検出し、KEV掲載脆弱性の該当条件と日次差分を確認する"
+  default_prompt: "$kev-product-audit で、このプロダクトの利用技術を検出し、KEV掲載脆弱性を根拠付きで確認してください。"

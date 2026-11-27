@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-labelledby="tech-title">
-  <title id="tech-title">技術レビュー</title>
-  <rect width="24" height="24" rx="5" fill="#1E293B"/>
-  <g fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M8 7 3 12 8 17M16 7 21 12 16 17" stroke="#7DD3FC"/>
-    <path d="M14 5 10 19" stroke="#FFFFFF"/>
-  </g>
-</svg>

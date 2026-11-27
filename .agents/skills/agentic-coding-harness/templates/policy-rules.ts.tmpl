@@ -1,0 +1,182 @@
+/**
+ * Policy ルールテンプレート
+ * Phase 4 で policy 層を実装する際のベースにする
+ *
+ * 設計原則:
+ * - allowlist ベース（許可されたものだけ通す）
+ * - tool 層と分離（tool の中に policy を書かない）
+ * - 人間承認フック付き
+ */
+
+// --- 型定義 (policy/types.ts) ---
+
+export type PolicyDecision = 'allow' | 'deny' | 'require_approval';
+
+export interface PolicyRule {
+  name: string;
+  description: string;
+  evaluate: (toolName: string, input: unknown) => PolicyDecision;
+}
+
+export interface PolicyEngine {
+  check: (toolName: string, input: unknown) => Promise<PolicyDecision>;
+  addRule: (rule: PolicyRule) => void;
+}
+
+// --- ファイルシステムルールの例 (rules/filesystem-rules.ts) ---
+
+/**
+ * 作業ディレクトリ外へのアクセスを拒否する
+ */
+export function createFilesystemRule(allowedBasePath: string): PolicyRule {
+  return {
+    name: 'filesystem-boundary',
+    description: `Only allow file access within ${allowedBasePath}`,
+    evaluate: (toolName: string, input: unknown): PolicyDecision => {
+      if (toolName !== 'read_file' && toolName !== 'write_file') {
+        return 'allow';
+      }
+
+      const { path } = input as { path: string };
+      if (!path) return 'deny';
+
+      // パストラバーサル検知
+      const resolved = resolvePath(path);
+      if (!resolved.startsWith(allowedBasePath)) {
+        return 'deny';
+      }
+
+      // 秘密情報パターンの拒否
+      const secretPatterns = ['.env', '.ssh', '.aws', '.config/gcloud', '.npmrc'];
+      if (secretPatterns.some((p) => resolved.includes(p))) {
+        return 'deny';
+      }
+
+      return 'allow';
+    },
+  };
+}
+
+// --- bash ルールの例 (rules/bash-rules.ts) ---
+
+const DANGEROUS_PATTERNS = [
+  /rm\s+-rf\s+\//,
+  /:\(\)\{\s*:\|:&\s*\};:/,            // fork bomb
+  /dd\s+if=\/dev\/zero/,
+  />\s*\/dev\/sd[a-z]/,                 // disk wipe
+  /mkfs\./,
+  /chmod\s+[0-7]*s/,                    // setuid
+  /curl.*\|\s*bash/,                    // pipe to bash
+  /wget.*\|\s*bash/,
+  /nc\s+-[el]/,                         // netcat listener
+  /\/dev\/tcp\//,                       // bash reverse shell
+  /python.*socket.*connect/,            // python reverse shell
+];
+
+const EXFILTRATION_PATTERNS = [
+  /\|\s*curl/,
+  /\|\s*wget/,
+  /\|\s*nc\s/,
+  /curl.*-d\s*@/,                       // curl with file upload
+  /curl.*--data.*@/,
+];
+
+const REQUIRES_APPROVAL_PATTERNS = [
+  /git\s+push/,
+  /git\s+push\s+--force/,
+  /npm\s+publish/,
+  /rm\s+-rf/,
+];
+
+export function createBashRule(): PolicyRule {
+  return {
+    name: 'bash-safety',
+    description: 'Block dangerous bash commands, flag destructive operations for approval',
+    evaluate: (toolName: string, input: unknown): PolicyDecision => {
+      if (toolName !== 'bash') return 'allow';
+
+      const { command } = input as { command: string };
+      if (!command) return 'deny';
+
+      // 危険パターンの検出
+      if (DANGEROUS_PATTERNS.some((p) => p.test(command))) {
+        return 'deny';
+      }
+
+      // データ流出パターンの検出
+      if (EXFILTRATION_PATTERNS.some((p) => p.test(command))) {
+        return 'deny';
+      }
+
+      // 承認が必要な操作
+      if (REQUIRES_APPROVAL_PATTERNS.some((p) => p.test(command))) {
+        return 'require_approval';
+      }
+
+      return 'allow';
+    },
+  };
+}
+
+// --- PolicyEngine の実装例 (engine.ts) ---
+
+export function createPolicyEngine(
+  rules: PolicyRule[],
+  onApproval: (toolName: string, input: unknown) => Promise<boolean>
+): PolicyEngine {
+  const allRules = [...rules];
+
+  return {
+    check: async (toolName: string, input: unknown): Promise<PolicyDecision> => {
+      for (const rule of allRules) {
+        const decision = rule.evaluate(toolName, input);
+
+        if (decision === 'deny') {
+          return 'deny';
+        }
+
+        if (decision === 'require_approval') {
+          const approved = await onApproval(toolName, input);
+          return approved ? 'allow' : 'deny';
+        }
+      }
+      return 'allow';
+    },
+    addRule: (rule: PolicyRule) => {
+      allRules.push(rule);
+    },
+  };
+}
+
+// --- Tool wrapper (wrapper.ts) ---
+
+import type { ToolDefinition } from '../tools/types';
+
+export function wrapWithPolicy(
+  tool: ToolDefinition,
+  engine: PolicyEngine
+): ToolDefinition {
+  return {
+    ...tool,
+    execute: async (input: unknown) => {
+      const decision = await engine.check(tool.name, input);
+
+      if (decision === 'deny') {
+        return {
+          output: '',
+          error: `Policy denied: tool "${tool.name}" with the given input is not allowed.`,
+        };
+      }
+
+      return tool.execute(input);
+    },
+  };
+}
+
+// --- ユーティリティ ---
+
+function resolvePath(inputPath: string): string {
+  // path.resolve 相当の処理。symlink も解決する
+  // 実装時は Node.js の path.resolve + fs.realpathSync を使う
+  return inputPath; // placeholder
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- ═══════════════════════════════════════════════════════════════════
+       DECK SKELETON — architectural starting point, NOT a design.
+       Everything marked ☞ RESTYLE must be replaced with the visual system
+       you design for this specific deck (fonts, palette, decoration,
+       layout). Everything else (deck-stage wiring, fixed 1920×1080 canvas,
+       slide structure, notes block) is the contract — keep it.
+       ═══════════════════════════════════════════════════════════════════ -->
+    <title>Deck Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- ☞ RESTYLE: one combined Google Fonts URL. Keep ALL families (Latin +
+       CJK) in this single link — never split across CDNs. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Runtime: sibling file. Copy deck-stage.js next to this HTML. -->
+    <script src="deck-stage.js"></script>
+
+    <style>
+      /* ☞ RESTYLE: the entire token set. Name tokens for ROLE, not hue. */
+      :root {
+        --bg: #f4f2ec; /* slide canvas */
+        --ink: #14140f; /* primary text */
+        --ink-2: rgba(20, 20, 15, 0.62); /* secondary text = alpha of ink */
+        --ink-3: rgba(20, 20, 15, 0.38); /* tertiary / chrome text */
+        --accent: #c8401a; /* THE accent — ration it */
+        --hairline: rgba(20, 20, 15, 0.18);
+        --f-display: "Space Grotesk", Helvetica, sans-serif;
+        --f-body: "Space Grotesk", Helvetica, sans-serif;
+        --f-mono: "JetBrains Mono", monospace;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #141414;
+      }
+      body {
+        font-family: var(--f-body);
+        color: var(--ink);
+      }
+      deck-stage {
+        background: #141414;
+      } /* letterbox bar color */
+
+      /* Slides are authored at a FIXED 1920×1080 px canvas. Use px for all
+       geometry — deck-stage scales the whole canvas to fit the viewport.
+       Never use vw/vh/clamp() inside slides. */
+      section.slide {
+        background: var(--bg);
+        overflow: hidden;
+        padding: 96px; /* ☞ RESTYLE: pick ONE padding, keep it on every slide */
+        box-sizing: border-box;
+        position: relative;
+      }
+
+      /* ── Recurring chrome: appears identically on every slide ─────────── */
+      .kicker {
+        /* small top label */
+        font-family: var(--f-mono);
+        font-size: 15px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        position: absolute;
+        top: 48px;
+        left: 96px;
+      }
+      .pagenum {
+        /* bottom page number, format NN / TT */
+        font-family: var(--f-mono);
+        font-size: 15px;
+        letter-spacing: 0.12em;
+        color: var(--ink-3);
+        position: absolute;
+        bottom: 48px;
+        left: 96px;
+      }
+
+      /* ── Example layout stubs — restyle or replace wholesale ──────────── */
+      .s-cover h1 {
+        font-family: var(--f-display);
+        font-size: 176px; /* display type is BIG: 140–260px on this canvas */
+        line-height: 0.95;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .s-cover .subtitle {
+        font-size: 30px;
+        color: var(--ink-2);
+        max-width: 900px;
+        line-height: 1.45;
+        margin-top: 40px;
+      }
+    </style>
+  </head>
+  <body>
+    <deck-stage width="1920" height="1080">
+      <section
+        class="slide s-cover"
+        data-label="01 Cover"
+        data-om-validate="false"
+      >
+        <div class="kicker">Company · Occasion</div>
+        <div
+          style="
+            position: absolute;
+            inset: 96px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+          "
+        >
+          <h1>Deck Title</h1>
+          <p class="subtitle">One-sentence framing of what this deck argues.</p>
+        </div>
+        <div class="pagenum">01 / 02</div>
+      </section>
+
+      <section class="slide" data-label="02 Content" data-om-validate="false">
+        <div class="kicker">Section label</div>
+        <!-- slide body -->
+        <div class="pagenum">02 / 02</div>
+      </section>
+    </deck-stage>
+
+    <!-- Speaker notes: JSON array, ONE string per slide, same order. -->
+    <script type="application/json" id="speaker-notes">
+      ["Cover — set up the argument in one line.", "Content — first point."]
+    </script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+# Dockerfile テンプレート
+# Phase 2 で REQUIREMENTS.md の内容に基づいてカスタマイズする
+
+FROM node:20-slim
+
+# セキュリティアップデート
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
+      git \
+      ca-certificates \
+      tini \
+    && rm -rf /var/lib/apt/lists/*
+
+# agent 用ユーザーを作成（root で動かさない）
+ARG USER_UID=1000
+ARG USER_GID=1000
+RUN groupadd --gid $USER_GID agent && \
+    useradd --uid $USER_UID --gid $USER_GID -m -s /bin/bash agent
+
+# 作業ディレクトリ
+WORKDIR /workspace
+
+# tini を PID 1 として使う（zombie プロセス対策）
+ENTRYPOINT ["tini", "--"]
+
+# agent ユーザーに切り替え
+USER agent
+
+CMD ["bash"]

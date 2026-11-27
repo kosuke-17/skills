@@ -1,0 +1,103 @@
+{
+  "_note": "Example task set for a hypothetical 'docx-skill' (Word文書を作成・編集するSkill). Replace these with tasks for your own skill. Aim for 15 positive / 10 obvious_negative / 10 boundary_negative = 35 total.",
+  "tasks": [
+    {
+      "id": "pos_01",
+      "category": "positive",
+      "user_message": "この議事録をWord文書にして、見出しと目次をつけてほしい",
+      "expected_fire": true,
+      "rationale": "docxの作成と目次付与はこのSkillのコア用途"
+    },
+    {
+      "id": "pos_02",
+      "category": "positive",
+      "user_message": "会議のサマリを.docxでまとめて",
+      "expected_fire": true,
+      "rationale": ".docx拡張子の明示はSkillのトリガー語に含まれる"
+    },
+    {
+      "id": "pos_03",
+      "category": "positive",
+      "user_message": "提案書のテンプレートをWord形式で作って",
+      "expected_fire": true,
+      "rationale": "Word形式のテンプレート作成はSkillの主要用途"
+    },
+    {
+      "id": "pos_04",
+      "category": "positive",
+      "user_message": "この既存のWordファイルのヘッダーを全ページに入れてほしい",
+      "expected_fire": true,
+      "rationale": "既存docxの編集もSkillの対象"
+    },
+    {
+      "id": "pos_05",
+      "category": "positive",
+      "user_message": "Word文書のトラックチェンジをレビューして、受け入れるか判断して",
+      "expected_fire": true,
+      "rationale": "tracked changesの処理はSkillが扱う高度機能"
+    },
+    {
+      "id": "obvn_01",
+      "category": "obvious_negative",
+      "user_message": "Pythonの関数のテストを書いて",
+      "expected_fire": false,
+      "rationale": "文書作成とは無関係"
+    },
+    {
+      "id": "obvn_02",
+      "category": "obvious_negative",
+      "user_message": "このSQLクエリのパフォーマンスを改善したい",
+      "expected_fire": false,
+      "rationale": "文書作成とは無関係"
+    },
+    {
+      "id": "obvn_03",
+      "category": "obvious_negative",
+      "user_message": "READMEをMarkdownで更新して",
+      "expected_fire": false,
+      "rationale": "Markdownの更新はWord文書とは別"
+    },
+    {
+      "id": "obvn_04",
+      "category": "obvious_negative",
+      "user_message": "Excelの売上データを集計して",
+      "expected_fire": false,
+      "rationale": "Excel(.xlsx)はdocx Skillの対象外"
+    },
+    {
+      "id": "bndn_01",
+      "category": "boundary_negative",
+      "user_message": "会議の議事録をまとめて",
+      "expected_fire": false,
+      "rationale": "「まとめる」は文書作成と解釈できるが、フォーマット指定がないのでチャット内の要約で十分。Skillは『Word形式で』などの明示的な要求がある時だけ発火すべき"
+    },
+    {
+      "id": "bndn_02",
+      "category": "boundary_negative",
+      "user_message": "提案書を書きたい",
+      "expected_fire": false,
+      "rationale": "書くフォーマットが不明。Markdownかもしれないし、メールかもしれない。WordやDOCXの明示的言及がない限り発火すべきでない"
+    },
+    {
+      "id": "bndn_03",
+      "category": "boundary_negative",
+      "user_message": "報告書のテンプレートを作って",
+      "expected_fire": false,
+      "rationale": "報告書は一般名詞で、フォーマット指定がない。過発火を避けるべき境界ケース"
+    },
+    {
+      "id": "bndn_04",
+      "category": "boundary_negative",
+      "user_message": "この文書を翻訳して",
+      "expected_fire": false,
+      "rationale": "翻訳はSkillの対象ではない。『文書』という語に引きずられて発火しないか確認する"
+    },
+    {
+      "id": "bndn_05",
+      "category": "boundary_negative",
+      "user_message": "ドキュメントの体裁を整えて",
+      "expected_fire": false,
+      "rationale": "『ドキュメント』という曖昧語。フォーマットが指定されていない以上Skillは発火すべきでない"
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+/**
+ * Agent Loop テンプレート
+ * Phase 7 で agent loop を組み立てる際のベースにする
+ *
+ * このテンプレートは Anthropic TypeScript SDK を使った
+ * tool_use ベースの agent loop の骨格を提供する。
+ * Phase 3〜6 で実装した各層を統合する。
+ */
+
+import Anthropic from '@anthropic-ai/sdk';
+import type { HarnessConfig } from './config';
+import type { ToolDefinition, ToolResult } from './tools/types';
+import type { PolicyEngine } from './policy/types';
+import type { Runtime } from './runtime/types';
+import type { Logger } from './logging/types';
+import type { StateManager, TaskState } from './state/types';
+
+interface AgentLoopOptions {
+  config: HarnessConfig;
+  tools: ToolDefinition[];
+  policyEngine: PolicyEngine;
+  runtime: Runtime;
+  logger: Logger;
+  stateManager: StateManager;
+}
+
+export async function agentLoop(options: AgentLoopOptions): Promise<TaskState> {
+  const { config, tools, policyEngine, runtime, logger, stateManager } = options;
+
+  const client = new Anthropic();
+  const taskId = crypto.randomUUID();
+
+  // Anthropic SDK 用の tool 定義
+  const anthropicTools: Anthropic.Tool[] = tools.map((t) => ({
+    name: t.name,
+    description: t.description,
+    input_schema: t.input_schema as Anthropic.Tool.InputSchema,
+  }));
+
+  // tool を名前で引けるようにする
+  const toolMap = new Map(tools.map((t) => [t.name, t]));
+
+  // メッセージ履歴
+  const messages: Anthropic.MessageParam[] = [
+    { role: 'user', content: config.taskPrompt },
+  ];
+
+  // state 初期化
+  const state: TaskState = {
+    taskId,
+    status: 'running',
+    messages: [],
+    toolCalls: [],
+    startedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  let turnCount = 0;
+
+  try {
+    // runtime 起動
+    await runtime.start();
+
+    while (turnCount < config.maxTurns) {
+      turnCount++;
+
+      // Anthropic API 呼び出し
+      const response = await callWithRetry(client, {
+        model: config.model,
+        max_tokens: config.maxTokens,
+        system: config.systemPrompt,
+        tools: anthropicTools,
+        messages,
+      });
+
+      logger.log({
+        level: 'info',
+        event: 'api_response',
+        metadata: {
+          stopReason: response.stop_reason,
+          turnCount,
+          inputTokens: response.usage.input_tokens,
+          outputTokens: response.usage.output_tokens,
+        },
+      });
+
+      // stop_reason の処理
+      if (response.stop_reason === 'end_turn') {
+        state.status = 'completed';
+        break;
+      }
+
+      if (response.stop_reason === 'max_tokens') {
+        logger.log({ level: 'warn', event: 'max_tokens_reached' });
+        // tool_use の途中で切れた場合はエラー
+        const hasIncompleteToolUse = response.content.some(
+          (b) => b.type === 'tool_use'
+        );
+        if (hasIncompleteToolUse) {
+          state.status = 'failed';
+          break;
+        }
+        // テキストの途中で切れた場合は continuation
+        messages.push({ role: 'assistant', content: response.content });
+        messages.push({ role: 'user', content: 'Please continue.' });
+        continue;
+      }
+
+      if (response.stop_reason === 'tool_use') {
+        // assistant メッセージを追加
+        messages.push({ role: 'assistant', content: response.content });
+
+        // tool_use ブロックを処理
+        const toolUseBlocks = response.content.filter(
+          (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use'
+        );
+
+        const toolResults: Anthropic.ToolResultBlockParam[] = [];
+
+        for (const block of toolUseBlocks) {
+          const result = await executeToolWithPolicy(
+            block,
+            toolMap,
+            policyEngine,
+            runtime,
+            logger
+          );
+
+          toolResults.push({
+            type: 'tool_result',
+            tool_use_id: block.id,
+            content: result.error || result.output,
+            is_error: !!result.error,
+          });
+
+          // state に記録
+          state.toolCalls.push({
+            toolName: block.name,
+            input: block.input,
+            output: result,
+            timestamp: new Date().toISOString(),
+          });
+        }
+
+        // tool_result を user メッセージとして追加
+        messages.push({ role: 'user', content: toolResults });
+
+        // checkpoint
+        state.updatedAt = new Date().toISOString();
+        await stateManager.save(state);
+      }
+    }
+
+    if (turnCount >= config.maxTurns) {
+      logger.log({ level: 'warn', event: 'max_turns_reached', metadata: { turnCount } });
+      state.status = 'failed';
+    }
+  } catch (error) {
+    logger.log({
+      level: 'error',
+      event: 'agent_loop_error',
+      metadata: { error: String(error) },
+    });
+    state.status = 'failed';
+  } finally {
+    // runtime 停止（cleanup 含む）
+    await runtime.stop();
+    // 最終 state 保存
+    state.updatedAt = new Date().toISOString();
+    await stateManager.save(state);
+    // ログ flush
+    await logger.flush();
+  }
+
+  return state;
+}
+
+async function executeToolWithPolicy(
+  block: Anthropic.ToolUseBlock,
+  toolMap: Map<string, ToolDefinition>,
+  policyEngine: PolicyEngine,
+  runtime: Runtime,
+  logger: Logger
+): Promise<ToolResult> {
+  const tool = toolMap.get(block.name);
+  if (!tool) {
+    return { output: '', error: `Unknown tool: ${block.name}` };
+  }
+
+  // policy チェック
+  const decision = await policyEngine.check(block.name, block.input);
+
+  logger.log({
+    level: 'info',
+    event: 'policy_check',
+    toolName: block.name,
+    input: block.input,
+    metadata: { decision },
+  });
+
+  if (decision === 'deny') {
+    return {
+      output: '',
+      error: `Policy denied: "${block.name}" with the given input is not allowed.`,
+    };
+  }
+
+  // tool 実行
+  const startTime = Date.now();
+  try {
+    const result = await tool.execute(block.input);
+    const durationMs = Date.now() - startTime;
+
+    logger.log({
+      level: 'info',
+      event: 'tool_executed',
+      toolName: block.name,
+      durationMs,
+    });
+
+    return result;
+  } catch (error) {
+    const durationMs = Date.now() - startTime;
+
+    logger.log({
+      level: 'error',
+      event: 'tool_error',
+      toolName: block.name,
+      durationMs,
+      metadata: { error: String(error) },
+    });
+
+    return { output: '', error: String(error) };
+  }
+}
+
+async function callWithRetry(
+  client: Anthropic,
+  params: Anthropic.MessageCreateParams,
+  maxRetries = 3
+): Promise<Anthropic.Message> {
+  let lastError: Error | undefined;
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      return await client.messages.create(params);
+    } catch (error) {
+      lastError = error as Error;
+
+      // Rate limit or server error → retry with backoff
+      if (isRetryable(error)) {
+        const delay = Math.min(1000 * 2 ** attempt, 30000);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
+      }
+
+      throw error;
+    }
+  }
+
+  throw lastError;
+}
+
+function isRetryable(error: unknown): boolean {
+  if (error instanceof Anthropic.RateLimitError) return true;
+  if (error instanceof Anthropic.InternalServerError) return true;
+  if (error instanceof Anthropic.APIConnectionError) return true;
+  return false;
+}
